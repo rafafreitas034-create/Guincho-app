@@ -1,0 +1,37 @@
+Para o cliente
+Avaliação do guincheiro (estrelas + comentário) após o serviço
+Chat interno entre cliente e guincheiro (evita troca de número pessoal)
+Estimativa de preço antes de confirmar o pedido (baseado em distância)
+Histórico com recibo/nota de cada serviço
+Favoritar guincheiros já usados antes
+Botão de emergência/SOS que compartilha localização com contato de confiança
+Múltiplos endereços salvos (casa, trabalho) para pedidos mais rápidos
+Cupons de desconto / programa de indicação
+Para o guincheiro
+Painel de ganhos (dia, semana, mês)
+Modo "aceite automático" dentro de um raio configurável
+Zona de atuação (definir região onde quer receber pedidos)
+Documentação e verificação (CNH, documento do veículo, antecedentes) direto no app
+Recusa com motivo (ajuda a entender padrões de recusa)
+Modelo de negócio
+Comissão por corrida (% sobre o valor do serviço)
+Assinatura mensal para guincheiros (sem comissão por corrida)
+Taxa fixa de "chamada" + valor por km rodado
+Parcerias com seguradoras (indicação direta pelo app da seguradora)
+Diferenciais possíveis
+Tipos de guincho (moto, carro de passeio, utilitário, van) — nem todo guincheiro atende todo tipo
+Guincho para pane seca (combustível) sem precisar reboque completo
+Integração com seguradoras — pedido feito automaticamente quando o seguro aciona
+Modo noturno / rodovia — preço diferenciado, prioridade de segurança
+Rastreamento compartilhável — cliente manda link pro mapa em tempo real pra família
+Técnico / infraestrutura (pensar mais pra frente)
+Cache de guincheiros próximos com Redis (evita bater no banco toda hora)
+Fila de pedidos (RabbitMQ ou similar) se o volume crescer muito
+Painel administrativo web (React) para gerenciar usuários, disputas, relatórios
+Logs e monitoramento (Sentry para erros, algo tipo Grafana pra métricas)
+Testes automatizados nas rotas principais antes de cada deploy
+Perguntas em aberto (decidir com calma)
+O guincheiro é autônomo cadastrado ou o app tem frota própria?
+Pagamento fica retido até confirmação do cliente, ou repassa direto?
+Vai ter área de cobertura limitada (uma cidade) no lançamento, ou nacional?
+Vai existir suporte humano (chat/telefone) para disputas, ou só automatizado no início?
