@@ -1,0 +1,229 @@
+FASE 1 — Ambiente e projeto base
+1.1 Instale as ferramentas
+bash
+# Node via nvm (evita usar o apt, facilita trocar de versão depois)
+curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.7/install.sh | bash
+nvm install --lts
+
+# Git (se ainda não tiver)
+sudo apt install git
+
+# Confirme as instalações
+node -v
+git --version
+
+Instale também o VS Code como editor.
+
+1.2 Crie o repositório
+No site do GitHub, crie um repositório novo (ex: guincho-app), marcando para gerar .gitignore (Node) e README.
+No terminal:
+bash
+git clone <url-do-repo>
+cd guincho-app
+1.3 Inicialize o backend
+bash
+npm init -y
+npm install express
+npm install -D typescript @types/node @types/express ts-node-dev
+npx tsc --init
+1.4 Estrutura de pastas
+guincho-app/
+  src/
+    index.ts
+  prisma/
+  .env
+  package.json
+  tsconfig.json
+1.5 Servidor "Hello World"
+
+src/index.ts:
+
+typescript
+import express, { Request, Response } from "express";
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+app.use(express.json());
+
+app.get("/", (req: Request, res: Response) => {
+  res.json({ message: "API do guincho no ar 🚛" });
+});
+
+app.listen(PORT, () => {
+  console.log(`Servidor rodando em http://localhost:${PORT}`);
+});
+
+Adicione no package.json:
+
+json
+"scripts": {
+  "dev": "ts-node-dev src/index.ts"
+}
+
+Rode: npm run dev e confira em http://localhost:3000.
+
+1.6 Primeiro commit
+bash
+git add .
+git commit -m "setup inicial do backend"
+git push
+FASE 2 — Banco de dados (PostgreSQL + Prisma)
+2.1 Suba o PostgreSQL via Docker
+bash
+sudo apt install docker.io   # se ainda não tiver
+docker run --name guincho-db -e POSTGRES_PASSWORD=senha123 -e POSTGRES_DB=guincho -p 5432:5432 -d postgres
+2.2 Instale o Prisma
+bash
+npm install prisma --save-dev
+npm install @prisma/client
+npx prisma init
+2.3 Configure o .env
+DATABASE_URL="postgresql://postgres:senha123@localhost:5432/guincho"
+2.4 Schema (prisma/schema.prisma)
+prisma
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum TipoUsuario {
+  CLIENTE
+  GUINCHEIRO
+}
+
+enum StatusPedido {
+  PENDENTE
+  ACEITO
+  A_CAMINHO
+  CONCLUIDO
+  CANCELADO
+}
+
+model Usuario {
+  id        String       @id @default(uuid())
+  nome      String
+  email     String       @unique
+  senha     String
+  telefone  String
+  tipo      TipoUsuario
+  createdAt DateTime     @default(now())
+
+  veiculo         Veiculo?
+  pedidosCliente  Pedido[] @relation("PedidosDoCliente")
+  pedidosGuincho  Pedido[] @relation("PedidosDoGuincheiro")
+}
+
+model Veiculo {
+  id          String  @id @default(uuid())
+  placa       String  @unique
+  modelo      String
+  guincheiro  Usuario @relation(fields: [guincheiroId], references: [id])
+  guincheiroId String @unique
+}
+
+model Pedido {
+  id            String       @id @default(uuid())
+  status        StatusPedido @default(PENDENTE)
+  latOrigem     Float
+  lngOrigem     Float
+  latDestino    Float?
+  lngDestino    Float?
+  createdAt     DateTime     @default(now())
+
+  cliente       Usuario @relation("PedidosDoCliente", fields: [clienteId], references: [id])
+  clienteId     String
+
+  guincheiro    Usuario? @relation("PedidosDoGuincheiro", fields: [guincheiroId], references: [id])
+  guincheiroId  String?
+}
+2.5 Rode a migration
+bash
+npx prisma migrate dev --name init
+2.6 Teste a conexão
+
+Adicione em src/index.ts:
+
+typescript
+import { PrismaClient } from "@prisma/client";
+const prisma = new PrismaClient();
+
+app.get("/usuarios", async (req: Request, res: Response) => {
+  const usuarios = await prisma.usuario.findMany();
+  res.json(usuarios);
+});
+
+Acesse http://localhost:3000/usuarios — deve retornar [].
+
+Commit: git add . && git commit -m "modelo de dados com Prisma" && git push
+
+FASE 3 — Backend (API completa)
+
+Rotas essenciais a criar em src/index.ts (ou separadas em arquivos de rota conforme crescer):
+
+POST /usuarios — cadastro (cliente ou guincheiro)
+POST /login — autenticação (use bcrypt para senha e jsonwebtoken para token)
+POST /pedidos — cliente cria um pedido
+GET /pedidos/proximos?lat=&lng= — lista guincheiros disponíveis próximos
+PATCH /pedidos/:id/aceitar — guincheiro aceita
+PATCH /pedidos/:id/status — atualiza status (a caminho, concluído, cancelado)
+
+Instale o necessário:
+
+bash
+npm install bcrypt jsonwebtoken
+npm install -D @types/bcrypt @types/jsonwebtoken
+Tempo real com Socket.IO
+bash
+npm install socket.io
+
+Use para: notificar o guincheiro de novo pedido, e transmitir a localização do guincheiro em tempo real pro cliente.
+
+FASE 4 — Geolocalização
+Crie uma conta no Mapbox (plano gratuito mais generoso que Google Maps) e pegue sua chave de API.
+Ative a extensão PostGIS no PostgreSQL para permitir buscas geoespaciais ("guincheiros num raio de X km").
+No backend, ao criar um pedido, calcule os guincheiros disponíveis mais próximos usando distância (fórmula de Haversine ou query PostGIS).
+No frontend, use o SDK do Mapbox para mostrar mapa, rota e tempo estimado.
+FASE 5 — App do cliente (React Native)
+bash
+npx react-native init GuinchoCliente --template react-native-template-typescript
+
+Telas principais:
+
+Login / Cadastro
+Tela de pedido (mapa + botão "Chamar guincho")
+Tela de acompanhamento (guincho se movendo no mapa via Socket.IO)
+Histórico de pedidos
+FASE 6 — App do guincheiro
+
+Pode ser um segundo app RN ou um modo diferente dentro do mesmo app.
+
+Telas principais:
+
+Toggle "Disponível / Indisponível"
+Notificação de novo pedido (aceitar/recusar) — use Firebase Cloud Messaging
+Navegação até o cliente
+Botão "Serviço concluído"
+FASE 7 — Pagamento
+
+Opções para o Brasil: Stripe, Mercado Pago ou Pagar.me.
+
+Decida: cobrança só no fim do serviço, ou pré-autorização no momento do pedido (mais seguro contra calote).
+
+FASE 8 — Teste e publicação
+Teste o fluxo ponta a ponta: cliente pede → guincheiro aceita → ambos veem o mapa → serviço conclui → pagamento processa.
+Gere os builds de produção (Android: .aab; iOS: via Xcode/App Store Connect).
+Publique na Google Play Console e na Apple App Store (a revisão da Apple é mais rigorosa — capriche na descrição e nos prints de tela).
+Ordem recomendada de execução
+Fase 1 (ambiente) ✅ ponto de partida
+Fase 2 (banco de dados)
+Fase 3 (API)
+Fase 4 (geolocalização) — pode ser feita em paralelo com o início da Fase 5
+Fase 5 (app cliente)
+Fase 6 (app guincheiro)
+Fase 7 (pagamento)
+Fase 8 (teste e publicação)
