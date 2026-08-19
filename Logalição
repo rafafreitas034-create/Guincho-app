@@ -1,0 +1,27 @@
+// src/services/location.ts
+import * as Location from 'expo-location';
+
+export interface UserLocation {
+  latitude: number;
+  longitude: number;
+}
+
+export async function getUserLocation(): Promise<UserLocation | null> {
+  // 1. Pede permissão pro usuário
+  const { status } = await Location.requestForegroundPermissionsAsync();
+
+  if (status !== 'granted') {
+    console.warn('Permissão de localização negada');
+    return null;
+  }
+
+  // 2. Pega a posição atual do celular
+  const position = await Location.getCurrentPositionAsync({
+    accuracy: Location.Accuracy.High,
+  });
+
+  return {
+    latitude: position.coords.latitude,
+    longitude: position.coords.longitude,
+  };
+}
