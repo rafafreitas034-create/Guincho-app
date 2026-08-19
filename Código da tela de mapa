@@ -1,0 +1,61 @@
+// src/screens/LocationScreen.tsx
+import React, { useEffect, useState } from 'react';
+import { View, StyleSheet, ActivityIndicator, Text } from 'react-native';
+import MapView, { Marker } from 'react-native-maps';
+import { getUserLocation, UserLocation } from '../services/location';
+
+export default function LocationScreen() {
+  const [location, setLocation] = useState<UserLocation | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function loadLocation() {
+      const userLocation = await getUserLocation();
+      setLocation(userLocation);
+      setLoading(false);
+    }
+    loadLocation();
+  }, []);
+
+  if (loading) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator size="large" />
+        <Text>Buscando sua localização...</Text>
+      </View>
+    );
+  }
+
+  if (!location) {
+    return (
+      <View style={styles.center}>
+        <Text>Não foi possível obter sua localização.</Text>
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.container}>
+      <MapView
+        style={styles.map}
+        initialRegion={{
+          latitude: location.latitude,
+          longitude: location.longitude,
+          latitudeDelta: 0.01,
+          longitudeDelta: 0.01,
+        }}
+      >
+        <Marker
+          coordinate={location}
+          title="Você está aqui"
+        />
+      </MapView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  map: { flex: 1 },
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+});
