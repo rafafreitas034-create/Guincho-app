@@ -1,0 +1,92 @@
+// tela_buscando_guincho.dart
+
+import 'package:flutter/material.dart';
+
+class TelaBuscandoGuincho extends StatefulWidget {
+  const TelaBuscandoGuincho({super.key});
+
+  @override
+  State<TelaBuscandoGuincho> createState() => _TelaBuscandoGuinchoState();
+}
+
+enum StatusPedido { buscando, motoristaEncontrado, aCaminho }
+
+class _TelaBuscandoGuinchoState extends State<TelaBuscandoGuincho> {
+  StatusPedido _status = StatusPedido.buscando;
+
+  @override
+  void initState() {
+    super.initState();
+    _simularBuscaDeMotorista();
+  }
+
+  // Aqui entraria a chamada real ao backend (ex: websocket ou polling
+  // pra checar o status do pedido). Este trecho só simula o fluxo.
+  Future<void> _simularBuscaDeMotorista() async {
+    await Future.delayed(const Duration(seconds: 3));
+    if (!mounted) return;
+    setState(() => _status = StatusPedido.motoristaEncontrado);
+
+    await Future.delayed(const Duration(seconds: 2));
+    if (!mounted) return;
+    setState(() => _status = StatusPedido.aCaminho);
+  }
+
+  String get _mensagemStatus {
+    switch (_status) {
+      case StatusPedido.buscando:
+        return 'Procurando um motorista disponível...';
+      case StatusPedido.motoristaEncontrado:
+        return 'Motorista encontrado! Confirmando detalhes...';
+      case StatusPedido.aCaminho:
+        return 'Motorista a caminho!';
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Status do Pedido')),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24.0),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (_status != StatusPedido.aCaminho)
+                const CircularProgressIndicator()
+              else
+                const Icon(Icons.local_shipping, size: 64, color: Colors.green),
+              const SizedBox(height: 24),
+              Text(
+                _mensagemStatus,
+                style: Theme.of(context).textTheme.titleMedium,
+                textAlign: TextAlign.center,
+              ),
+              if (_status == StatusPedido.aCaminho) ...[
+                const SizedBox(height: 16),
+                const Text('Tempo estimado: 12 min'),
+                const SizedBox(height: 24),
+                ElevatedButton(
+                  onPressed: () {
+                    // Navegar pra tela de acompanhamento com mapa em tempo real,
+                    // ou pra tela de detalhes do motorista/contato.
+                  },
+                  child: const Text('Ver no mapa'),
+                ),
+              ],
+              const SizedBox(height: 16),
+              TextButton(
+                onPressed: () {
+                  // Lógica de cancelar pedido
+                  Navigator.pop(context);
+                },
+                child: const Text('Cancelar pedido'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
