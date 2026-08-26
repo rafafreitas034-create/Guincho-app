@@ -1,0 +1,138 @@
+// tela_acompanhamento_guincho.dart
+//
+// Requer o pacote google_maps_flutter no pubspec.yaml:
+// dependencies:
+//   google_maps_flutter: ^2.5.0
+
+import 'dart:async';
+import 'package:flutter/material.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
+
+class TelaAcompanhamentoGuincho extends StatefulWidget {
+  final LatLng localUsuario;
+
+  const TelaAcompanhamentoGuincho({
+    super.key,
+    required this.localUsuario,
+  });
+
+  @override
+  State<TelaAcompanhamentoGuincho> createState() =>
+      _TelaAcompanhamentoGuinchoState();
+}
+
+class _TelaAcompanhamentoGuinchoState
+    extends State<TelaAcompanhamentoGuincho> {
+  GoogleMapController? _mapController;
+  late LatLng _localMotorista;
+  Timer? _timerAtualizacao;
+
+  final Set<Marker> _marcadores = {};
+
+  @override
+  void initState() {
+    super.initState();
+    // Posição inicial simulada do motorista, um pouco distante do usuário.
+    _localMotorista = LatLng(
+      widget.localUsuario.latitude + 0.01,
+      widget.localUsuario.longitude + 0.01,
+    );
+    _atualizarMarcadores();
+    _iniciarAtualizacaoPosicao();
+  }
+
+  // Em produção, isso seria substituído por um stream vindo do backend
+  // (websocket, Firebase, etc.) com a posição real do motorista.
+  void _iniciarAtualizacaoPosicao() {
+    _timerAtualizacao = Timer.periodic(const Duration(seconds: 3), (timer) {
+      setState(() {
+        _localMotorista = LatLng(
+          _localMotorista.latitude -
+              (_localMotorista.latitude - widget.localUsuario.latitude) * 0.2,
+          _localMotorista.longitude -
+              (_localMotorista.longitude - widget.localUsuario.longitude) *
+                  0.2,
+        );
+        _atualizarMarcadores();
+      });
+    });
+  }
+
+  void _atualizarMarcadores() {
+    _marcadores
+      ..clear()
+      ..add(
+        Marker(
+          markerId: const MarkerId('usuario'),
+          position: widget.localUsuario,
+          icon: BitmapDescriptor.defaultMarkerWithHue(
+              BitmapDescriptor.hueBlue),
+          infoWindow: const InfoWindow(title: 'Você'),
+        ),
+      )
+      ..add(
+        Marker(
+          markerId: const MarkerId('motorista'),
+          position: _localMotorista,
+          icon: BitmapDescriptor.defaultMarkerWithHue(
+              BitmapDescriptor.hueOrange),
+          infoWindow: const InfoWindow(title: 'Guincho'),
+        ),
+      );
+  }
+
+  @override
+  void dispose() {
+    _timerAtualizacao?.cancel();
+    _mapController?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Acompanhar Guincho')),
+      body: Column(
+        children: [
+          Expanded(
+            child: GoogleMap(
+              initialCameraPosition: CameraPosition(
+                target: widget.localUsuario,
+                zoom: 15,
+              ),
+              markers: _marcadores,
+              onMapCreated: (controller) => _mapController = controller,
+              myLocationButtonEnabled: false,
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.all(16),
+            color: Theme.of(context).colorScheme.surface,
+            child: Row(
+              children: [
+                const CircleAvatar(child: Icon(Icons.person)),
+                const SizedBox(width: 12),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('João - Guincho 4x4',
+                          style: TextStyle(fontWeight: FontWeight.bold)),
+                      Text('Placa ABC-1234'),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.phone),
+                  onPressed: () {
+                    // Lógica de ligar/contatar o motorista
+                  },
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
