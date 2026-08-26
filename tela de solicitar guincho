@@ -1,0 +1,113 @@
+import 'package:flutter/material.dart';
+ 
+class TelaSolicitarGuincho extends StatefulWidget {
+  final double latitude;
+  final double longitude;
+  final String enderecoInicial;
+ 
+  const TelaSolicitarGuincho({
+    super.key,
+    required this.latitude,
+    required this.longitude,
+    required this.enderecoInicial,
+  });
+ 
+  @override
+  State<TelaSolicitarGuincho> createState() => _TelaSolicitarGuinchoState();
+}
+ 
+class _TelaSolicitarGuinchoState extends State<TelaSolicitarGuincho> {
+  late TextEditingController _enderecoController;
+  String? _tipoVeiculo;
+  String? _tipoProblema;
+ 
+  final List<String> _veiculos = ['Carro', 'Moto', 'Caminhonete'];
+  final List<String> _problemas = ['Pneu furado', 'Pane elétrica', 'Acidente', 'Bateria descarregada'];
+ 
+  @override
+  void initState() {
+    super.initState();
+    _enderecoController = TextEditingController(text: widget.enderecoInicial);
+  }
+ 
+  void _confirmarSolicitacao() {
+    if (_tipoVeiculo == null || _tipoProblema == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Preencha todos os campos')),
+      );
+      return;
+    }
+ 
+    // Aqui você chamaria sua API/backend passando:
+    // widget.latitude, widget.longitude, _enderecoController.text,
+    // _tipoVeiculo, _tipoProblema
+ 
+    Navigator.pushNamed(context, '/buscando-guincho');
+  }
+ 
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Solicitar Guincho')),
+      body: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TextField(
+              controller: _enderecoController,
+              decoration: const InputDecoration(
+                labelText: 'Local',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 16),
+            DropdownButtonFormField<String>(
+              decoration: const InputDecoration(
+                labelText: 'Tipo de veículo',
+                border: OutlineInputBorder(),
+              ),
+              items: _veiculos
+                  .map((v) => DropdownMenuItem(value: v, child: Text(v)))
+                  .toList(),
+              onChanged: (valor) => setState(() => _tipoVeiculo = valor),
+            ),
+            const SizedBox(height: 16),
+            DropdownButtonFormField<String>(
+              decoration: const InputDecoration(
+                labelText: 'Tipo de problema',
+                border: OutlineInputBorder(),
+              ),
+              items: _problemas
+                  .map((p) => DropdownMenuItem(value: p, child: Text(p)))
+                  .toList(),
+              onChanged: (valor) => setState(() => _tipoProblema = valor),
+            ),
+            const SizedBox(height: 24),
+            ElevatedButton(
+              onPressed: _confirmarSolicitacao,
+              child: const Padding(
+                padding: EdgeInsets.symmetric(vertical: 12),
+                child: Text('Solicitar guincho'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+ 
+// Exemplo de navegação a partir da tela de mapa:
+//
+// Navigator.push(
+//   context,
+//   MaterialPageRoute(
+//     builder: (context) => TelaSolicitarGuincho(
+//       latitude: latSelecionada,
+//       longitude: lngSelecionada,
+//       enderecoInicial: enderecoObtido, // pode vir de geocoding reverso
+//     ),
+//   ),
+// );
+ 
